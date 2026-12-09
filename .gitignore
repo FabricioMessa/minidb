@@ -1,0 +1,14 @@
+# macOS trash
+.DS_Store
+
+# Build artifacts
+build/
+*.o
+a.out
+/minidb
+
+# macOS debug symbols
+*.dSYM/
+
+# Database files
+*.db
