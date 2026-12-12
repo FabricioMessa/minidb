@@ -41,3 +41,26 @@
 - En un `Makefile`: en la misma línea después de `:` van solo **dependencias** (archivos o reglas); debajo con **1 `Tab`** van los **comandos de shell**.
 - `.PHONY` es indispensable cuando un target de acción (como `build`) coincide con el nombre de una carpeta real en disco (`build/`).
 - `watchexec -e cpp,hpp -- make`: el filtro `-e cpp,hpp` evita bucles infinitos cuando el compilador escribe binarios dentro de `build/`.
+- Sanitizers en RAM: **ASan (`address`)** atrapa accesos fuera de límites (*buffer overflow*, *use-after-free*); **UBSan (`undefined`)** atrapa *Undefined Behavior* de C++ (overflow de `int`, `nullptr`, desalineación).
+
+---
+
+## Día 3 — Viernes 11 de diciembre de 2026
+**Semana 1: Configuración y REPL**
+
+### Qué se hizo
+- Se separó la arquitectura inicial en cabecera [`include/repl.hpp`](file:///Users/fmessa/Portafolio/minidb/include/repl.hpp) (`#pragma once`) e implementación [`src/repl.cpp`](file:///Users/fmessa/Portafolio/minidb/src/repl.cpp), manteniendo [`src/main.cpp`](file:///Users/fmessa/Portafolio/minidb/src/main.cpp) limpio como punto de entrada.
+- Se implementó el bucle **REPL** interactivo con prompt `minidb> ` y lectura completa de líneas mediante `std::getline(std::cin, line)` (soportando espacios intermedios).
+- Se implementó manejo limpio de **`EOF`** (`Ctrl+D` / fin de tubería `stdin`) verificando `!std::getline(...)` para evitar bucles infinitos.
+- Se escribió una función auxiliar `static std::string trim(...)` (*internal linkage*) usando `find_first_not_of`, `find_last_not_of` y `substr(first, last - first + 1)`.
+- Se separó la ruta de **meta-comandos** (`line.starts_with(".")`: `.exit`, `.help`, y `Unrecognized command`) de la ruta de futuras **sentencias SQL** (`Unrecognized statement`), usando `<<` sin asignaciones temporales en el *heap*.
+- Se practicó flujo multi-panel en Ghostty (5 splits simultáneos: 3 editores `micro`, `watchexec` arriba a la derecha y ejecución interactiva abajo a la derecha con `Cmd+Shift+D`).
+
+### Qué quedó pendiente
+- Nada pendiente del Día 3. ¡Al día con el calendario!
+- **Próxima sesión (Día 4 — Sábado 12 de diciembre):** sesión de teoría y diseño de arquitectura de SQLite/MiniDB (*tokenizer → parser → execution → B+ tree → pager → disk*), redactar `docs/ARCHITECTURE.md` con diagrama propio en ASCII y crear la primera rama de trabajo en Git para la Semana 2.
+
+### Dudas abiertas / Notas de repaso
+- `std::getline(std::cin, line)` vs `std::cin >> word`: `>>` corta en el primer espacio; `getline` lee toda la línea y se evalúa como `false` al recibir `EOF`.
+- `static` a nivel de archivo en C++ (*internal linkage*): evita colisiones de símbolos en el linker `ld` cuando dos `.cpp` tienen funciones auxiliares con el mismo nombre.
+- Evitar `+` dentro de `std::cout`: encadenar con `<<` evita alojar `std::string` temporales en memoria dinámica.
