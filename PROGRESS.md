@@ -64,3 +64,27 @@
 - `std::getline(std::cin, line)` vs `std::cin >> word`: `>>` corta en el primer espacio; `getline` lee toda la línea y se evalúa como `false` al recibir `EOF`.
 - `static` a nivel de archivo en C++ (*internal linkage*): evita colisiones de símbolos en el linker `ld` cuando dos `.cpp` tienen funciones auxiliares con el mismo nombre.
 - Evitar `+` dentro de `std::cout`: encadenar con `<<` evita alojar `std::string` temporales en memoria dinámica.
+
+---
+
+## Día 4 — Sábado 12 de diciembre de 2026
+**Semana 1: Configuración y REPL**
+
+### Qué se hizo
+- Se estudió la arquitectura en capas de SQLite / MiniDB dividida en **Front-end** (compilador SQL: REPL, Tokenizer, Parser) y **Back-end** (motor de almacenamiento: Executor & Cursor, B+ Tree, Pager de 4096 bytes, Disco).
+- Se clarificaron las fronteras de abstracción entre capas (por qué el Parser atrapa errores gramaticales antes del Executor, por qué el B+ Tree detecta claves duplicadas y por qué el Pager actúa como caché ciega de bloques crudos de 4096 bytes).
+- Se redactó [`docs/ARCHITECTURE.md`](file:///Users/fmessa/Portafolio/minidb/docs/ARCHITECTURE.md) en inglés técnico con diagrama de pipeline propio en ASCII, responsabilidades de cada componente y parámetros iniciales de almacenamiento (`v1`).
+- Creación de la primera rama de trabajo (`feat/parser-and-table`) desde `lazygit` para aislar el desarrollo de la Semana 2 respecto a `main`.
+
+### Qué quedó pendiente
+- ¡**Semana 1 completada al 100 % y en fecha**!
+- **Mañana (Día 5 — Domingo 13 de diciembre):** descanso o repaso ligero (mini-quiz global de la Semana 1).
+- **Lunes 14 de diciembre (inicio de Semana 2):** implementar el **Tokenizer** SQL (palabras clave, identificadores, números, strings, símbolos) sobre la rama `feat/parser-and-table`.
+
+### Dudas abiertas / Notas de repaso
+- Fronteras de responsabilidad:
+  - **Tokenizer:** string crudo → secuencia de `Token`.
+  - **Parser:** valida gramática de `Token`s → `Statement` (detiene errores de sintaxis).
+  - **B+ Tree:** único dueño del orden y búsqueda por clave `id` (detecta `Duplicate Key`).
+  - **Pager:** caché en RAM de páginas crudas de 4096 bytes + I/O a disco (no conoce filas ni `id`s).
+- En diagramas ASCII dentro de Markdown: usar siempre espacios (nunca `Tab`) porque GitHub renderiza cada `Tab` como 8 columnas.
