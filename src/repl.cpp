@@ -1,4 +1,5 @@
 #include "repl.hpp"
+#include "tokenizer.hpp"
 #include <iostream>
 #include <string>
 
@@ -32,7 +33,11 @@ void run_repl() {
 				std::cout << "Unrecognized command: " << line << "\n";
 			}
 		} else {
-			std::cout << "Unrecognized statement: " << line << "\n";	
+			std::vector<Token> tokens = tokenize(line);
+			for (const Token& token : tokens) {
+				std::cout << "[" << token.lexeme << "] ";
+			}
+			std::cout << '\n'; 	
 		}
 	}
 }
