@@ -88,3 +88,29 @@
   - **B+ Tree:** único dueño del orden y búsqueda por clave `id` (detecta `Duplicate Key`).
   - **Pager:** caché en RAM de páginas crudas de 4096 bytes + I/O a disco (no conoce filas ni `id`s).
 - En diagramas ASCII dentro de Markdown: usar siempre espacios (nunca `Tab`) porque GitHub renderiza cada `Tab` como 8 columnas.
+
+---
+
+## Día 6 — Lunes 14 de diciembre de 2026
+**Semana 2: Parser y tabla en memoria** *(rama `feat/parser-and-table`)*
+
+### Qué se hizo
+- Se diseñó [`include/tokenizer.hpp`](file:///Users/fmessa/Portafolio/minidb/include/tokenizer.hpp) con `enum class TokenType` (7 palabras clave SQL, `Identifier`, `Number`, `String`, 8 símbolos/operadores e `Invalid`), `struct Token` (`type`, `lexeme`) y la firma `tokenize(const std::string& input)`.
+- Se implementó el escáner léxico completo en [`src/tokenizer.cpp`](file:///Users/fmessa/Portafolio/minidb/src/tokenizer.cpp):
+  - Salto de espacios en blanco (`std::isspace`).
+  - Números enteros (`std::isdigit`) con patrón de intervalo semiabierto `[start, i)`.
+  - Strings SQL entre comillas simples (`'...'`) extrayendo el contenido limpio sin comillas y detectando comillas sin cerrar (`TokenType::Invalid`) sin desbordar memoria.
+  - Función `static TokenType classify_word(...)` insensible a mayúsculas/minúsculas para distinguir las 7 *keywords* SQL (`SELECT`, `INSERT`, `INTO`, `VALUES`, `FROM`, `WHERE`, `AND`) de identificadores (`users`, `id`, etc.).
+  - `switch` con `break;` explícito para los 8 símbolos (`*`, `,`, `(`, `)`, `;`, `=`, `<`, `>`) y `default` hacia `TokenType::Invalid`.
+  - Conversión segura `static_cast<unsigned char>` antes de invocar `<cctype>` para evitar *Undefined Behavior*.
+- Se integró temporalmente `tokenize(line)` en [`src/repl.cpp`](file:///Users/fmessa/Portafolio/minidb/src/repl.cpp) y se verificó en vivo con sentencias `INSERT INTO users VALUES (...)`.
+
+### Qué quedó pendiente
+- Nada pendiente del Lunes 14 dic. ¡100 % al día con el calendario!
+- **Próxima sesión (Martes 15 de diciembre):** escribir la suite de pruebas unitarias del Tokenizer con **GoogleTest** en `tests/` e integrar `make test` en el `Makefile`.
+- Recordatorio menor antes del merge del domingo: corregir los 3 `Tab` y `B++ TREE` → `B+ Tree` en [`docs/ARCHITECTURE.md`](file:///Users/fmessa/Portafolio/minidb/docs/ARCHITECTURE.md#L33).
+
+### Dudas abiertas / Notas de repaso
+- En un lexer: después de un `while` interno que consume dígitos o letras, `i` ya apunta al siguiente carácter (ej. `,` o `)`), por lo que **no** se debe hacer un `i++` adicional; en cambio, en un string `'...'` sí se hace un `i++` extra para saltar la comilla de cierre.
+- En C++, todo `case` de un `switch` necesita `break;` (o `return`) para evitar *fallthrough* accidental hacia los casos siguientes.
+- Las funciones de `<cctype>` requieren `static_cast<unsigned char>(ch)` para no caer en *Undefined Behavior* con caracteres fuera de ASCII básico.
