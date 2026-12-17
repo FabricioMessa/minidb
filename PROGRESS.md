@@ -114,3 +114,26 @@
 - En un lexer: después de un `while` interno que consume dígitos o letras, `i` ya apunta al siguiente carácter (ej. `,` o `)`), por lo que **no** se debe hacer un `i++` adicional; en cambio, en un string `'...'` sí se hace un `i++` extra para saltar la comilla de cierre.
 - En C++, todo `case` de un `switch` necesita `break;` (o `return`) para evitar *fallthrough* accidental hacia los casos siguientes.
 - Las funciones de `<cctype>` requieren `static_cast<unsigned char>(ch)` para no caer en *Undefined Behavior* con caracteres fuera de ASCII básico.
+
+---
+
+## Jueves 17 de diciembre de 2026 *(reajuste de Semana 2 tras pausa mar 15 / mié 16)*
+**Semana 2: Parser y tabla en memoria** *(rama `feat/parser-and-table`)*
+
+### Qué se hizo
+- Se reajustó el calendario de los 4 días restantes de la Semana 2 (Jue 17 → Dom 20 dic) para absorber los 2 días sin afectar la Semana 3 (Pager) ni las Semanas 4–5 (B+ Tree).
+- Se integró **GoogleTest** (`/opt/homebrew/opt/googletest`) en [`Makefile`](file:///Users/fmessa/Portafolio/minidb/Makefile) bajo el target `make test`:
+  - Uso de `$(filter-out src/main.cpp, $(SRCS))` para evitar colisión de símbolo duplicado `_main` contra `-lgtest_main` en el linker `ld`.
+  - Uso de `-isystem` para cabeceras externas y compilación con ASan + UBSan activos.
+- Se escribió la suite completa de pruebas unitarias [`tests/test_tokenizer.cpp`](file:///Users/fmessa/Portafolio/minidb/tests/test_tokenizer.cpp) (6 tests cubriendo entradas vacías/espacios, `SELECT`, `INSERT` con números y strings sin comillas, keywords *case-insensitive* vs. identificadores con prefijos similares como `selected`, strings sin cerrar y símbolos desconocidos).
+- Flujo TDD en vivo con `watchexec -e cpp,hpp -- make test` (`[  PASSED  ] 6 tests.` en 0 ms).
+
+### Qué quedó pendiente (plan reajustado Semana 2)
+- **Mañana (Viernes 18 de diciembre):** esquema fijo **`Row`** (`include/row.hpp`, `src/row.cpp`) con serialización/deserialización a bytes (`memcpy`, offsets, 291 bytes) + **Parser** de `INSERT` y `SELECT` → `Statement` con errores claros + sus tests en GoogleTest.
+- **Sábado 19 de diciembre:** tabla en memoria en páginas de 4096 bytes (`Table`, error de tabla llena) + conectar `INSERT` y `SELECT` de punta a punta en el REPL.
+- **Domingo 20 de diciembre (~1 h):** script de test de integración alimentando comandos al REPL + mini-quiz semanal + merge de `feat/parser-and-table` a `main` con `lazygit`.
+- Recordatorio menor antes del merge: corregir los 3 `Tab` y `B++ TREE` → `B+ Tree` en [`docs/ARCHITECTURE.md`](file:///Users/fmessa/Portafolio/minidb/docs/ARCHITECTURE.md#L33).
+
+### Dudas abiertas / Notas de repaso
+- `ASSERT_EQ` vs `EXPECT_EQ` en GoogleTest: `ASSERT_EQ` aborta el test actual si falla (obligatorio al validar `.size()` antes de indexar `tokens[i]`); `EXPECT_EQ` reporta el fallo y continúa evaluando el resto del test.
+- En pruebas unitarias por capas: el Tokenizer solo valida formación léxica de tokens; el orden gramatical (`users SELECT *`) es responsabilidad de los tests del Parser.
