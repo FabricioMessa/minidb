@@ -137,3 +137,28 @@
 ### Dudas abiertas / Notas de repaso
 - `ASSERT_EQ` vs `EXPECT_EQ` en GoogleTest: `ASSERT_EQ` aborta el test actual si falla (obligatorio al validar `.size()` antes de indexar `tokens[i]`); `EXPECT_EQ` reporta el fallo y continúa evaluando el resto del test.
 - En pruebas unitarias por capas: el Tokenizer solo valida formación léxica de tokens; el orden gramatical (`users SELECT *`) es responsabilidad de los tests del Parser.
+
+---
+
+## Viernes 18 de diciembre de 2026
+**Semana 2: Parser y tabla en memoria** *(rama `feat/parser-and-table`)*
+
+### Qué se hizo
+- **Bloque 1 completado al 100 % (`Row` + serialización binaria):**
+  - Se creó [`include/row.hpp`](file:///Users/fmessa/Portafolio/minidb/include/row.hpp) con constantes `inline constexpr` para tamaños y offsets sin números mágicos (`ROW_SIZE = 291` bytes: `id` 4B + `username` 32B + `email` 255B) y `struct Row`.
+  - Se implementó [`src/row.cpp`](file:///Users/fmessa/Portafolio/minidb/src/row.cpp) con `serialize_row` (`std::memset` a cero + `std::memcpy`) y `deserialize_row` (lectura segura con `strnlen` evitando desbordamiento cuando un campo ocupa los 32 o 255 bytes exactos sin `'\0'`).
+  - Se escribió [`tests/test_row.cpp`](file:///Users/fmessa/Portafolio/minidb/tests/test_row.cpp) con pruebas *round-trip* básicas y de longitud máxima (`[  PASSED  ] 8 tests.` bajo ASan + UBSan).
+- **Bloque 2 completado al 100 % (`Parser`):**
+  - Se definió [`include/parser.hpp`](file:///Users/fmessa/Portafolio/minidb/include/parser.hpp) (`StatementType`, `Statement`, `ParseResult`, `parse_statement`).
+  - Se implementó [`src/parser.cpp`](file:///Users/fmessa/Portafolio/minidb/src/parser.cpp) con validaciones gramaticales completas para `SELECT * FROM users [;]` e `INSERT INTO users VALUES (id, 'user', 'email') [;]`, verificación de límites de columna (`USERNAME_SIZE`, `EMAIL_SIZE`), conversión segura de `id` con `std::stoul` y mensajes de error claros.
+  - Se escribió [`tests/test_parser.cpp`](file:///Users/fmessa/Portafolio/minidb/tests/test_parser.cpp) (que detectó en vivo un bug `!=` vs `==` en `KeywordInsert`), alcanzando **`[  PASSED  ] 12 tests.` en 3 suites** (1 ms, ASan + UBSan limpios).
+
+### Qué quedó pendiente (plan reajustado Semana 2)
+- ¡Nada pendiente del Viernes 18 dic!
+- **Mañana (Sábado 19 de diciembre):** tabla en memoria en páginas de 4096 bytes (`Table`, error de tabla llena) + conectar `INSERT` y `SELECT` funcionando de punta a punta en el REPL.
+- **Domingo 20 de diciembre (~1 h):** script de test de integración del REPL + mini-quiz semanal + merge de `feat/parser-and-table` a `main` con `lazygit`.
+
+### Dudas abiertas / Notas de repaso
+- Por qué no hacer `memcpy` de un `struct` con `std::string` directo a disco: `std::string` almacena punteros a direcciones efímeras del *heap*, no los caracteres en línea.
+- `strnlen(ptr, MAX_SIZE)` protege contra lecturas fuera de rango cuando una columna `CHAR(N)` llena sus `N` bytes sin dejar terminador nulo `'\0'`.
+- El linker (`ld`) actúa solo al compilar; los accesos fuera de rango a un `std::vector` al correr los atrapa **AddressSanitizer (ASan)**.
