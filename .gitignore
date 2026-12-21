@@ -12,3 +12,5 @@ a.out
 
 # Database files
 *.db
+
+compile_flags.txt
