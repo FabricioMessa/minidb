@@ -2,6 +2,9 @@
 #include "tokenizer.hpp"
 #include <iostream>
 #include <string>
+#include <vector>
+#include "parser.hpp"
+#include "table.hpp"
 
 static std::string trim(const std::string& str) {
 	std::size_t first = str.find_first_not_of(" \t\r\n");
@@ -13,6 +16,7 @@ static std::string trim(const std::string& str) {
 }
 
 void run_repl() {
+	Table table;
 	while(true) {
 		std::cout << "minidb> ";
 		std::string line;
@@ -34,10 +38,17 @@ void run_repl() {
 			}
 		} else {
 			std::vector<Token> tokens = tokenize(line);
-			for (const Token& token : tokens) {
-				std::cout << "[" << token.lexeme << "] ";
+			ParseResult parsed = parse_statement(tokens);
+			if (!parsed.ok) {
+				std::cout << parsed.error_message << '\n';
+				continue;
 			}
-			std::cout << '\n'; 	
+			ExecuteResult result = execute_statement(parsed.statement, table);
+			if (result == ExecuteResult::Success) {
+				std::cout << "Executed.\n";
+			} else {
+				std::cout << "Error: Table full.\n";
+			}
 		}
 	}
 }
