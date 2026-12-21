@@ -162,3 +162,29 @@
 - Por qué no hacer `memcpy` de un `struct` con `std::string` directo a disco: `std::string` almacena punteros a direcciones efímeras del *heap*, no los caracteres en línea.
 - `strnlen(ptr, MAX_SIZE)` protege contra lecturas fuera de rango cuando una columna `CHAR(N)` llena sus `N` bytes sin dejar terminador nulo `'\0'`.
 - El linker (`ld`) actúa solo al compilar; los accesos fuera de rango a un `std::vector` al correr los atrapa **AddressSanitizer (ASan)**.
+
+---
+
+## Lunes 21 de diciembre de 2026 *(Súper-sesión 3 en 1: Sáb 19 + Dom 20 + Lun 21 dic)*
+**Cierre de Semana 2 + Inicio de Semana 3: Persistencia en disco**
+
+### Qué se hizo
+- **Fase 1 (Sáb 19 dic) — Tabla en memoria paginada + ejecución de punta a punta:**
+  - Se instaló y configuró **Helix (`hx`)** con `clangd` (LSP), tema `nord`, forma de cursor por modo y `compile_flags.txt` (regla IWYU).
+  - Se creó [`include/table.hpp`](file:///Users/fmessa/Portafolio/minidb/include/table.hpp) y [`src/table.cpp`](file:///Users/fmessa/Portafolio/minidb/src/table.cpp) con páginas de 4096 bytes asignadas bajo demanda usando RAII (`std::unique_ptr<std::uint8_t[]>`), `row_slot` (`page_num = row_num / 14`, `byte_offset = (row_num % 14) * 291`), `execute_insert` con control `ExecuteResult::TableFull` (1400 filas max), `select_all_rows` y `execute_statement`.
+  - Se escribieron pruebas unitarias en [`tests/test_table.cpp`](file:///Users/fmessa/Portafolio/minidb/tests/test_table.cpp) (cruce de páginas + límite de tabla llena), logrando **`[  PASSED  ] 14 tests.` en 4 suites** con `watchexec -r -e cpp,hpp -- make test`.
+  - Se conectó el pipeline completo en [`src/repl.cpp`](file:///Users/fmessa/Portafolio/minidb/src/repl.cpp) (`REPL → Tokenizer → Parser → Executor → Table`) y se probaron `INSERT`, `SELECT` y errores de sintaxis en vivo.
+- **Fase 2 (Dom 20 dic) — Integración y cierre de Semana 2:**
+  - Se creó el script ejecutable [`tests/integration_test.sh`](file:///Users/fmessa/Portafolio/minidb/tests/integration_test.sh) (`chmod +x`, `set -e`, heredoc `<< 'EOF'`, verificación con `rg -q`) que valida el binario `./build/minidb` de punta a punta (`Integration test PASSED!`).
+  - Merge de `feat/parser-and-table` a `main` mediante `lazygit` (`M`) y creación de la rama `feat/disk-pager` para la Semana 3.
+- **Fase 3 (Lun 21 dic) — Teoría de páginas y Pager:**
+  - Por qué 4096 bytes (alineación con páginas de SO y bloques de SSD/FS, localidad espacial de 14 filas por lectura), *demand paging* (*cache hit* vs. *cache miss* con `open`, `lseek`, `read`, `write`, `close`).
+
+### Qué quedó pendiente
+- **¡100 % AL DÍA CON EL CALENDARIO ORIGINAL!** Semana 2 cerrada y fusionada en `main`; teoría de Semana 3 lista.
+- **Próxima sesión (Martes 22 de diciembre):** implementar el **`Pager`** (`include/pager.hpp`, `src/pager.cpp`) abriendo el archivo `.db` y cargando páginas de 4096 bytes bajo demanda en caché.
+
+### Dudas abiertas / Notas de repaso
+- `std::uint8_t` solo representa `0..255` (8 bits); usarlo como contador de bucle hasta `1400` causa *wrap-around* y bucle infinito.
+- `watchexec -r`: el flag `-r` (*restart*) mata automáticamente un proceso anterior colgado si guardas un cambio nuevo.
+- En `lazygit`: cambiar de rama con `Espacio` (panel `3`), fusionar otra rama en la actual con **`M`** (mayúscula).
