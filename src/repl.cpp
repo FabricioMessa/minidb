@@ -15,8 +15,8 @@ static std::string trim(const std::string& str) {
 	return str.substr(first, last - first + 1);
 }
 
-void run_repl() {
-	Table table;
+void run_repl(const std::string& db_filename) {
+	Table table(db_filename);
 	while(true) {
 		std::cout << "minidb> ";
 		std::string line;

@@ -1,2 +1,4 @@
 #pragma once
-void run_repl();
+#include <string>
+
+void run_repl(const std::string& db_filename);
