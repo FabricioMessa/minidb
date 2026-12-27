@@ -3,7 +3,8 @@ set -e
 
 make build > /dev/null
 
-OUTPUT=$(./build/minidb << 'EOF'
+rm -f /tmp/minidb_int.db
+OUTPUT=$(./build/minidb /tmp/minidb_int.db << 'EOF'
 INSERT INTO users VALUES (1, 'fabricio', 'fab@ucsp.pe');
 INSERT INTO users VALUES (2, 'ada', 'ada@lovelace.dev');
 SELECT * FROM users;
