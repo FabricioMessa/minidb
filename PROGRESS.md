@@ -188,3 +188,31 @@
 - `std::uint8_t` solo representa `0..255` (8 bits); usarlo como contador de bucle hasta `1400` causa *wrap-around* y bucle infinito.
 - `watchexec -r`: el flag `-r` (*restart*) mata automáticamente un proceso anterior colgado si guardas un cambio nuevo.
 - En `lazygit`: cambiar de rama con `Espacio` (panel `3`), fusionar otra rama en la actual con **`M`** (mayúscula).
+
+---
+
+## Sábado 26 de diciembre de 2026 *(Cierre completo de Semana 3: Mar 22 + Mié 23 + Sáb 26 dic; Jue 24 y Vie 25 fueron días libres)*
+**Semana 3: Persistencia en disco** *(rama `feat/disk-pager` → merge a `main`)*
+
+### Qué se hizo
+- **Bloque 1 (Pager y persistencia en disco):**
+  - Se creó [`include/pager.hpp`](file:///Users/fmessa/Portafolio/minidb/include/pager.hpp) y [`src/pager.cpp`](file:///Users/fmessa/Portafolio/minidb/src/pager.cpp) con RAII (`~Pager()` cierra `file_descriptor`, copias deshabilitadas), syscalls POSIX (`::open`, `::lseek`, `::read`, `::write`, `::close`), caché de páginas bajo demanda (`get_page`) y volcado a disco (`flush`).
+  - Se conectó `Pager` dentro de `Table` (`Table(filename)`, `~Table()` → `close()` haciendo *flush* de páginas llenas y de la última página parcial), y se habilitó argumento CLI `./build/minidb <archivo.db>` en [`src/main.cpp`](file:///Users/fmessa/Portafolio/minidb/src/main.cpp) y [`src/repl.cpp`](file:///Users/fmessa/Portafolio/minidb/src/repl.cpp).
+  - Se verificó en vivo la persistencia tras reiniciar `./build/minidb demo.db` y se inspeccionó el archivo binario con **`xxd`** (observando `id = 42` como `2a00 0000` en *Little-Endian*, `fabricio` en `0x04` y `fab@ucsp.pe` en `0x24`).
+- **Bloque 2 (Abstracción `Cursor` y Refactor):**
+  - Se creó [`include/cursor.hpp`](file:///Users/fmessa/Portafolio/minidb/include/cursor.hpp) y [`src/cursor.cpp`](file:///Users/fmessa/Portafolio/minidb/src/cursor.cpp) (`table_start`, `table_end`, `cursor_value`, `cursor_advance`).
+  - Se refactorizó [`src/table.cpp`](file:///Users/fmessa/Portafolio/minidb/src/table.cpp) (`execute_insert` y `select_all_rows`) para operar a través de `Cursor`, preparando la interfaz exacta para el B+ Tree.
+- **Bloque 3 (Pruebas y cierre de Semana 3):**
+  - Se agregaron pruebas unitarias de persistencia tras reinicio (`PersistsRowsAcrossRestart`) y de `Cursor` (`CursorHandlesEmptyAndAdvance`) en [`tests/test_table.cpp`](file:///Users/fmessa/Portafolio/minidb/tests/test_table.cpp), alcanzando **`[  PASSED  ] 16 tests.` en 4 suites** (2 ms, ASan + UBSan limpios).
+  - Se actualizó [`tests/integration_test.sh`](file:///Users/fmessa/Portafolio/minidb/tests/integration_test.sh) para ejecutarse sobre un archivo `.db` limpio en `/tmp`.
+
+### Qué quedó pendiente
+- **¡SEMANA 3 COMPLETADA AL 100 % Y PUNTUAL EN EL CALENDARIO!**
+- **Mañana (Domingo 27 de diciembre):** descanso / repaso ligero.
+- **Lunes 28 de diciembre (inicio de Semana 4 — B+ Tree parte 1):** teoría de B-tree vs. B+ tree, diseño del formato binario de nodo hoja dentro de una página de 4096 bytes (cabecera + celdas) sobre la rama `feat/bplus-tree`.
+
+### Dudas abiertas / Notas de repaso
+- *Variable shadowing* en C++: escribir `int file_descriptor = ...` dentro de un constructor oculta el atributo `this->file_descriptor` y lo deja en `-1`.
+- En POSIX, `open`/`lseek`/`read`/`write` devuelven `-1` en caso de error.
+- Arquitectura *Little-Endian* en Apple Silicon (ARM64): un `uint32_t` con valor `42` (`0x0000002a`) se guarda en disco como `2a 00 00 00`.
+- `Cursor` desacopla al Executor de la estructura física subyacente (tabla plana hoy, hojas enlazadas de B+ Tree la próxima semana).
