@@ -216,3 +216,25 @@
 - En POSIX, `open`/`lseek`/`read`/`write` devuelven `-1` en caso de error.
 - Arquitectura *Little-Endian* en Apple Silicon (ARM64): un `uint32_t` con valor `42` (`0x0000002a`) se guarda en disco como `2a 00 00 00`.
 - `Cursor` desacopla al Executor de la estructura física subyacente (tabla plana hoy, hojas enlazadas de B+ Tree la próxima semana).
+
+---
+
+## Lunes 28 de diciembre de 2026
+**Semana 4: B+ Tree (parte 1)** *(rama `feat/bplus-tree`)*
+
+### Qué se hizo
+- Se estudió la teoría de **B-Tree vs. B+ Tree** (factor de ramificación $B$ en páginas de 4096 bytes vs. árboles binarios AVL/RB, nodos internos con solo claves y punteros a hijos, hojas enlazadas con `next_leaf` para consultas de rango rápidas).
+- Se diseñó el formato binario exacto de página para ambos tipos de nodo:
+  - Cabecera común de 6 bytes (`node_type`, `is_root`, `parent_pointer`).
+  - Nodo Hoja: cabecera de 14 bytes (`+ num_cells`, `next_leaf`), celdas de 295 bytes (`key` 4B + `Row` 291B), `LEAF_NODE_MAX_CELLS = 13`, constantes de split (`7` y `7`).
+  - Nodo Interno: cabecera de 14 bytes (`+ num_keys`, `right_child`), celdas de 8 bytes (`child` 4B + `key` 4B), `INTERNAL_NODE_MAX_CELLS = 510`.
+- Se creó [`include/btree.hpp`](file:///Users/fmessa/Portafolio/minidb/include/btree.hpp) con todas las constantes `inline constexpr` y `static_assert` en tiempo de compilación, y [`tests/test_btree.cpp`](file:///Users/fmessa/Portafolio/minidb/tests/test_btree.cpp) (`[  PASSED  ] 17 tests.` en 5 suites, 2 ms).
+
+### Qué quedó pendiente
+- Nada pendiente del Lunes 28 dic. ¡100 % al día con el calendario original!
+- **Próxima sesión (Martes 29 de diciembre):** implementar las funciones de acceso por offsets del **Nodo Hoja** (`src/btree.cpp`) y la **inserción ordenada con búsqueda binaria**.
+
+### Dudas abiertas / Notas de repaso
+- En un B+ Tree, cada hoja guarda un rango distinto de claves ordenadas y se enlaza a la siguiente mediante `next_leaf` (permitiendo recorridos de rango en tiempo lineal sin volver a la raíz).
+- En un nodo interno, $K$ claves separan $K + 1$ hijos, por eso existe el campo `right_child` en la cabecera interna.
+- `enum class NodeType : std::uint8_t` fija el tamaño del enum en exactamente 1 byte; `static_assert` valida el layout en tiempo de compilación.
